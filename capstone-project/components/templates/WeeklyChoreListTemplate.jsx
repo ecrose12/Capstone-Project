@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParentMode } from "@/context/ParentModeContext";
 import PecSlot from "../PecSlot";
 import SpeakButton from "../SpeakButton";
+import SaveTargetPicker from "../SaveTargetPicker";
 import "./WeeklyChoreListTemplate.css";
 
 const DEFAULT_DAYS = [
@@ -39,6 +40,7 @@ export default function WeeklyChoreListTemplate({ category }) {
   const [hasSavedSchedule, setHasSavedSchedule] = useState(false);
   const [hasFamily, setHasFamily] = useState(false);
   const [status, setStatus] = useState("loading"); // loading | ready | saving | saved | error
+  const [saveTarget, setSaveTarget] = useState(null); // null = everyone (shared), or one device id
 
   useEffect(() => {
     if (modeLoading) return;

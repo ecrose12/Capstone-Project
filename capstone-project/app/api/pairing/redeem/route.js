@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { generateDeviceToken } from "@/lib/deviceToken";
+import { isMobileApp } from "@/lib/appClient";
 
 function serviceClient() {
   return createServiceClient(
@@ -50,7 +51,11 @@ export async function POST(request) {
     return NextResponse.json({ error: deviceError.message }, { status: 500 });
   }
 
-  const response = NextResponse.json({ paired: true });
+  // The phone app can't keep the cookie, so it also gets the pass in the reply
+  // and stores it securely on the phone. Browsers still only get the cookie.
+  const response = NextResponse.json(
+    (await isMobileApp()) ? { paired: true, deviceToken: raw } : { paired: true }
+  );
   response.cookies.set("device_token", raw, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

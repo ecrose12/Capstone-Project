@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { generateDeviceToken } from "@/lib/deviceToken";
 import { cookies } from "next/headers";
+import { getDeviceTokenHeader, isMobileApp } from "@/lib/appClient";
 
 function serviceClient() {
   return createServiceClient(
@@ -25,7 +26,7 @@ export async function POST() {
   }
 
   const cookieStore = await cookies();
-  if (cookieStore.get("device_token")?.value) {
+  if (cookieStore.get("device_token")?.value || (await getDeviceTokenHeader())) {
     // Already paired — nothing to do
     return NextResponse.json({ alreadyPaired: true });
   }
@@ -75,7 +76,12 @@ export async function POST() {
     return NextResponse.json({ error: deviceError.message }, { status: 500 });
   }
 
-  const response = NextResponse.json({ paired: true, familyId });
+  // Phone app: also send the pass in the reply (see pairing/redeem).
+  const response = NextResponse.json(
+    (await isMobileApp())
+      ? { paired: true, familyId, deviceToken: raw }
+      : { paired: true, familyId }
+  );
   response.cookies.set("device_token", raw, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

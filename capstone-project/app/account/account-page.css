@@ -103,3 +103,23 @@
   color: var(--color-accent-strong);
   font-weight: 700;
 }
+/* Delete My Account */
+.account-page__delete input {
+  display: block;
+  margin: 0.5rem 0 1rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+  border: 2px solid var(--color-border-subtle);
+  border-radius: 8px;
+}
+.account-page__delete button {
+  margin-right: 0.75rem;
+}
+.account-page__section .account-page__delete-button {
+  background: var(--color-error);
+  color: var(--color-bg);
+  border-color: var(--color-error);
+}
+.account-page__section .account-page__delete-button:disabled {
+  opacity: 0.55;
+}

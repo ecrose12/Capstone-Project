@@ -3,6 +3,7 @@ import { createClient as createServerClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { hashToken } from "./deviceToken";
 import { cookies } from "next/headers";
+import { getDeviceTokenHeader } from "./appClient";
 
 function serviceClient() {
   return createServiceClient(
@@ -57,7 +58,8 @@ export async function resolveFamilyContext() {
   }
 
   const cookieStore = await cookies();
-  const deviceToken = cookieStore.get("device_token")?.value;
+  // Website: the pairing cookie. Phone app: the X-Device-Token header.
+  const deviceToken = cookieStore.get("device_token")?.value || (await getDeviceTokenHeader());
   if (!deviceToken) {
     return { familyId: null, isParent: false, alwaysSafeSearch: false, familyType: null, deviceId: null };
   }

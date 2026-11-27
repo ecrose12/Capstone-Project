@@ -13,6 +13,9 @@ export default function AccountPage() {
   const [email, setEmail] = useState(null);
   const [devices, setDevices] = useState([]);
   const [loadingDevices, setLoadingDevices] = useState(true);
+  const [deleteStep, setDeleteStep] = useState("idle"); // idle | confirm | deleting
+  const [deleteText, setDeleteText] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
   const isParent = mode === "parent";
 
@@ -32,6 +35,29 @@ export default function AccountPage() {
       .then((result) => setDevices(result.devices || []))
       .finally(() => setLoadingDevices(false));
   }, [modeLoading, isParent]);
+
+  async function handleDeleteAccount() {
+    setDeleteError("");
+    setDeleteStep("deleting");
+    try {
+      const res = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: "DELETE" }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setDeleteError(data.error || "Couldn't delete your account. Please try again.");
+        setDeleteStep("confirm");
+        return;
+      }
+      await supabase.auth.signOut();
+      router.push("/");
+    } catch {
+      setDeleteError("Couldn't reach the server. Check your connection and try again.");
+      setDeleteStep("confirm");
+    }
+  }
 
   async function handleSignOut() {
     await supabase.auth.signOut();
@@ -92,6 +118,50 @@ export default function AccountPage() {
         <p className="account-page__hint">
           To pair a new device, go to <a href="/settings">Settings</a>.
         </p>
+      </section>
+
+      <section className="account-page__section account-page__delete">
+        <h2>Delete My Account</h2>
+        <p>
+          This permanently deletes your login. If no other parent, caregiver or
+          teacher shares your account, it also deletes your saved schedules,
+          emergency information and paired devices. This can&apos;t be undone.
+        </p>
+        {deleteStep === "idle" ? (
+          <button type="button" onClick={() => setDeleteStep("confirm")}>
+            Delete My Account
+          </button>
+        ) : (
+          <>
+            <label htmlFor="delete-confirm">Type DELETE to confirm</label>
+            <input
+              id="delete-confirm"
+              type="text"
+              value={deleteText}
+              onChange={(e) => setDeleteText(e.target.value)}
+              autoComplete="off"
+            />
+            {deleteError && <p role="alert">{deleteError}</p>}
+            <button
+              type="button"
+              className="account-page__delete-button"
+              onClick={handleDeleteAccount}
+              disabled={deleteText.trim().toUpperCase() !== "DELETE" || deleteStep === "deleting"}
+            >
+              {deleteStep === "deleting" ? "Deleting…" : "Permanently Delete My Account"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteStep("idle");
+                setDeleteText("");
+                setDeleteError("");
+              }}
+            >
+              Cancel
+            </button>
+          </>
+        )}
       </section>
     </main>
   );
