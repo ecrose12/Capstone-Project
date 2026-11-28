@@ -47,6 +47,7 @@
 }
 
 .support-page__form input,
+.support-page__form select,
 .support-page__form textarea {
   display: block !important;
   appearance: auto !important;
@@ -64,6 +65,7 @@
 }
 
 .support-page__form input:focus-visible,
+.support-page__form select:focus-visible,
 .support-page__form textarea:focus-visible {
   outline: 3px solid var(--color-focus) !important;
   outline-offset: 1px !important;
@@ -102,4 +104,8 @@
 .support-page__form button:disabled {
   opacity: 0.6 !important;
   cursor: not-allowed !important;
+}
+
+.support-page__form select {
+  cursor: pointer !important;
 }

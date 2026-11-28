@@ -1,9 +1,25 @@
-import { LAST_UPDATED, PRIVACY_SECTIONS } from "./privacy-content";
+import Link from "next/link";
+import { LAST_UPDATED, PRIVACY_LINKS, PRIVACY_SECTIONS } from "./privacy-content";
 import "../about/about-page.css";
 
 export const metadata = {
   title: "Privacy Policy · My Words Matter",
 };
+
+// Turns phrases like "Contact Support page" into links.
+function withLinks(text) {
+  const phrases = Object.keys(PRIVACY_LINKS);
+  const parts = text.split(new RegExp(`(${phrases.join("|")})`));
+  return parts.map((part, i) =>
+    PRIVACY_LINKS[part] ? (
+      <Link key={i} href={PRIVACY_LINKS[part]}>
+        {part}
+      </Link>
+    ) : (
+      part
+    )
+  );
+}
 
 export default function PrivacyPage() {
   return (
@@ -13,12 +29,12 @@ export default function PrivacyPage() {
         <section key={section.heading}>
           <h2>{section.heading}</h2>
           {section.paragraphs?.map((text) => (
-            <p key={text}>{text}</p>
+            <p key={text}>{withLinks(text)}</p>
           ))}
           {section.list && (
             <ul>
               {section.list.map((text) => (
-                <li key={text}>{text}</li>
+                <li key={text}>{withLinks(text)}</li>
               ))}
             </ul>
           )}
