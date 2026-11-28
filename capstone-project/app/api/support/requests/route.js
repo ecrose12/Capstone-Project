@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { resolveAdmin } from "@/lib/adminAuth";
+import { TEAM_MEMBERS, canAdminSeeRequest } from "@/lib/teamMembers";
 
 function serviceClient() {
   return createServiceClient(
@@ -10,7 +11,7 @@ function serviceClient() {
 }
 
 export async function GET() {
-  const { isAdmin } = await resolveAdmin();
+  const { isAdmin, memberKey } = await resolveAdmin();
   if (!isAdmin) {
     return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   }
@@ -25,5 +26,12 @@ export async function GET() {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ requests: data });
+  // Support Team requests are shown to every admin. Requests sent to a
+  // specific team member are only shown to that team member.
+  const visible = (data || []).filter((r) => canAdminSeeRequest(memberKey, r.sent_to));
+
+  return NextResponse.json({
+    requests: visible,
+    me: memberKey ? { key: memberKey, ...TEAM_MEMBERS[memberKey] } : null,
+  });
 }

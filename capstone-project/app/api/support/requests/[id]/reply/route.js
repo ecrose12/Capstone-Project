@@ -2,6 +2,16 @@ import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { resolveAdmin } from "@/lib/adminAuth";
 import { sendEmail } from "@/lib/email";
+import { SUPPORT_TEAM_EMAIL, TEAM_MEMBERS, canAdminSeeRequest } from "@/lib/teamMembers";
+
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 function serviceClient() {
   return createServiceClient(
@@ -11,7 +21,7 @@ function serviceClient() {
 }
 
 export async function POST(request, { params }) {
-  const { isAdmin } = await resolveAdmin();
+  const { isAdmin, email: adminEmail, memberKey } = await resolveAdmin();
   if (!isAdmin) {
     return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   }
@@ -34,30 +44,53 @@ export async function POST(request, { params }) {
   if (fetchError) {
     return NextResponse.json({ error: fetchError.message }, { status: 500 });
   }
-  if (!original) {
+  // A request sent to a specific team member can only be answered by them.
+  if (!original || !canAdminSeeRequest(memberKey, original.sent_to)) {
     return NextResponse.json({ error: "Support request not found" }, { status: 404 });
   }
 
-  await sendEmail({
-    to: original.email,
-    from: "My Words Matter Support <support@mywordsmatter.app>",
-    subject: `Re: Your message to My Words Matter Support`,
-    html: `
-      <p>Hi ${original.name},</p>
-      <p>${trimmed.replace(/\n/g, "<br>")}</p>
-      <hr>
-      <p style="color:#666;font-size:0.9em;">Your original message: "${original.message}"</p>
-    `,
-  });
+  // Reply from the signed-in admin's own team address (e.g.
+  // elizabeth@mywordsmatter.app), so the customer's answer comes back to
+  // them. Admins not linked to a team member reply from support@.
+  const member = memberKey ? TEAM_MEMBERS[memberKey] : null;
+  const fromAddress = member
+    ? `${member.label} at My Words Matter <${member.email}>`
+    : `My Words Matter Support <${SUPPORT_TEAM_EMAIL}>`;
 
-  const { error: updateError } = await svc
-    .from("support_requests")
-    .update({
-      status: "resolved",
-      replied_at: new Date().toISOString(),
-      reply_message: trimmed,
-    })
-    .eq("id", id);
+  try {
+    await sendEmail({
+      to: original.email,
+      from: fromAddress,
+      replyTo: member ? member.email : SUPPORT_TEAM_EMAIL,
+      subject: `Re: Your message to My Words Matter Support`,
+      html: `
+        <p>Hi ${escapeHtml(original.name)},</p>
+        <p>${escapeHtml(trimmed).replace(/\n/g, "<br>")}</p>
+        ${member ? `<p>${escapeHtml(member.label)}<br>My Words Matter</p>` : ""}
+        <hr>
+        <p style="color:#666;font-size:0.9em;">Your original message: "${escapeHtml(original.message)}"</p>
+      `,
+    });
+  } catch (sendError) {
+    return NextResponse.json(
+      { error: `The reply couldn't be sent: ${sendError.message}` },
+      { status: 502 }
+    );
+  }
+
+  const update = {
+    status: "resolved",
+    replied_at: new Date().toISOString(),
+    reply_message: trimmed,
+    replied_by: member ? member.label : adminEmail,
+  };
+  let { error: updateError } = await svc.from("support_requests").update(update).eq("id", id);
+
+  // If the replied_by column hasn't been added in Supabase yet, save the rest.
+  if (updateError && /replied_by/.test(updateError.message || "")) {
+    delete update.replied_by;
+    ({ error: updateError } = await svc.from("support_requests").update(update).eq("id", id));
+  }
 
   if (updateError) {
     return NextResponse.json({ error: updateError.message }, { status: 500 });

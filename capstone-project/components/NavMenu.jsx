@@ -243,6 +243,14 @@ export default function NavMenu() {
                         </Link>
                       </>
                     )}
+                    <Link
+                      href="/privacy"
+                      role="menuitem"
+                      className="nav-menu__item nav-menu__subitem"
+                      onClick={() => setOpen(false)}
+                    >
+                      Privacy Policy
+                    </Link>
                   </div>
                 )}
               </>
@@ -262,9 +270,6 @@ export default function NavMenu() {
           <div className="nav-menu__section" role="none">
             <Link href="/support" role="menuitem" className="nav-menu__item" onClick={() => setOpen(false)}>
               Contact Support
-            </Link>
-            <Link href="/privacy" role="menuitem" className="nav-menu__item" onClick={() => setOpen(false)}>
-              Privacy Policy
             </Link>
           </div>
         </div>

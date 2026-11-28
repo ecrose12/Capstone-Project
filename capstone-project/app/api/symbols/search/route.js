@@ -3,6 +3,7 @@ import { searchSymbols } from "@/lib/opensymbols";
 import { resolveFamilyContext } from "@/lib/familyContext";
 import { cleanSymbolName } from "@/lib/formatSymbolName";
 import { filterChildSafeSymbols } from "@/lib/contentFilter";
+import { filterRelevantSymbols } from "@/lib/searchRelevance";
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
@@ -29,6 +30,11 @@ export async function GET(request) {
       imageUrl: r.image_url,
       license: r.license,
     }));
+
+    // Drop results that don't relate to what was typed (OpenSymbols'
+    // fuzzy matching returns things like "handcuffs" for "happy"), and
+    // put the closest matches first. Applies in every mode.
+    simplified = filterRelevantSymbols(simplified, query.trim());
 
     // Second, independent layer of content filtering, on top of
     // OpenSymbols' own `safe` parameter — not a replacement for it.

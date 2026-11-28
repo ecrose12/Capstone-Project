@@ -2,13 +2,16 @@
 // the App Store and Google Play listings. DRAFT: please read it carefully and
 // update anything that isn't accurate before publishing.
 
-export const LAST_UPDATED = "[add the date you publish this]";
+export const LAST_UPDATED = "November 28, 2026, 11:30 AM CST";
+
+// Words in the policy that become links to other pages.
+export const PRIVACY_LINKS = { "Contact Support page": "/support" };
 
 export const PRIVACY_SECTIONS = [
   {
     heading: "Who we are",
     paragraphs: [
-      "My Words Matter is a free picture communication (AAC) app, available at mywordsmatter.app and as an app for iPhone, iPad and Android. It is made by Elizabeth Crose and Laura Sohl. You can reach us at support@mywordsmatter.app.",
+      "My Words Matter is a free picture communication (AAC) app, available at mywordsmatter.app and as an app for iPhone, iPad and Android. It is made by Elizabeth Crose and Laura Sohl. You can reach us through the Contact Support page.",
     ],
   },
   {
@@ -71,7 +74,7 @@ export const PRIVACY_SECTIONS = [
   {
     heading: "Your choices and deleting your information",
     paragraphs: [
-      "You can change or remove saved schedules, cards and emergency information at any time. To delete your account, go to My Account in the app or on mywordsmatter.app and choose Delete My Account. This deletes your login right away. If no other parent, caregiver or teacher shares your account, it also deletes everything saved for it. You can also email support@mywordsmatter.app from your account's email address, and we will delete it within 30 days.",
+      "You can change or remove saved schedules, cards and emergency information at any time. To delete your account, go to My Account in the app or on mywordsmatter.app and choose Delete My Account. This deletes your login right away. If no other parent, caregiver or teacher shares your account, it also deletes everything saved for it. You can also ask us to delete it through the Contact Support page, using your account's email address, and we will delete it within 30 days.",
     ],
   },
   {
